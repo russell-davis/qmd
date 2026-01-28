@@ -30,6 +30,7 @@ export interface Collection {
   context?: ContextMap;      // Optional context definitions
   update?: string;           // Optional bash command to run during qmd update
   includeByDefault?: boolean; // Include in queries by default (default: true)
+  exclude?: string[];        // Optional glob patterns to exclude (e.g., ["Daily/**"])
 }
 
 /**
