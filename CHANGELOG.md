@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixes
+
+- **Windows support**: corrected optional dependency name from `sqlite-vec-win32-x64` to `sqlite-vec-windows-x64` and added a Windows-specific sqlite-vec extension path resolver to bypass a platform detection bug in `sqlite-vec/index.cjs` that caused it to throw "Unsupported platform" on `win32`.
+
 ## [1.1.0] - 2026-02-20
 
 QMD now speaks in **query documents** — structured multi-line queries where every line is typed (`lex:`, `vec:`, `hyde:`), combining keyword precision with semantic recall. A single plain query still works exactly as before (it's treated as an implicit `expand:` and auto-expanded by the LLM). Lex now supports quoted phrases and negation (`"C++ performance" -sports -athlete`), making intent-aware disambiguation practical. The formal query grammar is documented in `docs/SYNTAX.md`.

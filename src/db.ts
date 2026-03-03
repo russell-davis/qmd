@@ -6,21 +6,48 @@
  * difference is the import path.
  */
 
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { platform } from "node:process";
+
 export const isBun = typeof globalThis.Bun !== "undefined";
 
 let _Database: any;
 let _sqliteVecLoad: (db: any) => void;
 
+// sqlite-vec's getLoadablePath() compares process.platform ("win32") against
+// "windows" in its supportedPlatforms list, so it always throws on Windows.
+// Resolve the DLL path directly instead.
+function resolveWindowsSqliteVecPath(): string {
+  const req = createRequire(import.meta.url);
+  // sqlite-vec-windows-x64 has no index.cjs and doesn't export ./package.json,
+  // so we can't resolve it directly. Instead resolve sqlite-vec (which does
+  // have index.cjs), step up to node_modules, then navigate to the sibling.
+  const sqliteVecMain = req.resolve("sqlite-vec");
+  const nodeModulesDir = dirname(dirname(sqliteVecMain));
+  return join(nodeModulesDir, "sqlite-vec-windows-x64", "vec0.dll");
+}
+
 if (isBun) {
   // Dynamic string prevents tsc from resolving bun:sqlite on Node.js builds
   const bunSqlite = "bun:" + "sqlite";
   _Database = (await import(/* @vite-ignore */ bunSqlite)).Database;
-  const { getLoadablePath } = await import("sqlite-vec");
-  _sqliteVecLoad = (db: any) => db.loadExtension(getLoadablePath());
+  if (platform === "win32") {
+    const vecPath = resolveWindowsSqliteVecPath();
+    _sqliteVecLoad = (db: any) => db.loadExtension(vecPath);
+  } else {
+    const { getLoadablePath } = await import("sqlite-vec");
+    _sqliteVecLoad = (db: any) => db.loadExtension(getLoadablePath());
+  }
 } else {
   _Database = (await import("better-sqlite3")).default;
-  const sqliteVec = await import("sqlite-vec");
-  _sqliteVecLoad = (db: any) => sqliteVec.load(db);
+  if (platform === "win32") {
+    const vecPath = resolveWindowsSqliteVecPath();
+    _sqliteVecLoad = (db: any) => db.loadExtension(vecPath);
+  } else {
+    const sqliteVec = await import("sqlite-vec");
+    _sqliteVecLoad = (db: any) => sqliteVec.load(db);
+  }
 }
 
 /**
